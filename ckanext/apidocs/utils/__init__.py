@@ -7,7 +7,4 @@
 ``utils.docstring``
     Parsing of the action docstrings into the structured representation the
     specification builder consumes.
-
-``utils.ordering``
-    Canonical ordering of the OpenAPI document stored by sysadmins.
 """

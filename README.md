@@ -93,13 +93,11 @@ validated on save: the document has to be an OpenAPI 3.x mapping with `info`
 (`title` and `version`) and `paths`. For a full validation, point
 `ckanext.apidocs.ui.validator_url` at a Swagger UI validator.
 
-The document is stored as JSON (a `JSONB` column), so whitespace is not
-preserved. Object key order is not preserved either — `jsonb` stores the keys
-sorted by length — so the extension stores and serves the document with every
-object key in **alphabetical order**. Sorting `paths` is what makes the
-documentation readable: the Swagger UI groups the operations into one section
-per HTTP method and lists each section in the order of `paths`, so every
-method section is alphabetical as well.
+The document is stored as JSON (a `json` column), so the object key order is
+preserved: the extension stores and serves the document exactly as the
+sysadmin wrote it. The **Format** action pretty prints the document without
+reordering its keys, so the order of the schemas, `paths` and operations in
+the documentation follows the order of the document being edited.
 
 The same document is available to sysadmins through the Action API, with the
 usual `Authorization` header:

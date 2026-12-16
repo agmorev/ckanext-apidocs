@@ -4,7 +4,7 @@ The document is stored as a single row of ``apidocs_schema``. The companion
 ``apidocs_schema_state`` table holds one tiny row per stored document with a
 version counter that is bumped on every save and reset, so every worker
 process can notice a change with a single cheap lookup instead of reading the
-(potentially large) JSONB document.
+(potentially large) JSON document.
 
 The tables are created by the migrations of the extension::
 
@@ -17,13 +17,11 @@ from datetime import datetime, timezone
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSON
 from sqlalchemy.orm import Mapped
 
 import ckan.plugins.toolkit as tk
 from ckan import model
-
-from ckanext.apidocs.utils.ordering import canonical_definition
 
 
 #: Name of the stored OpenAPI document. A single document is supported, the
@@ -98,7 +96,7 @@ class ApidocsSchema(tk.BaseModel):
             default=_current_datetime,
             onupdate=_current_datetime,
         ),
-        sa.Column("definition", JSONB, nullable=False),
+        sa.Column("definition", JSON, nullable=False),
     )
 
     name: Mapped[str]
@@ -115,19 +113,17 @@ class ApidocsSchema(tk.BaseModel):
     ) -> ApidocsSchema:
         """Create or replace the stored document, returning the row.
 
-        The definition is stored with every object key in alphabetical order,
-        so the row stays readable in the database, see
-        :func:`ckanext.apidocs.utils.ordering.canonical_definition`.
+        The definition is stored as provided: the column uses the PostgreSQL
+        ``json`` type, which keeps the order of the object keys, so the
+        document is served exactly as the sysadmin wrote it.
         """
-        ordered = canonical_definition(definition)
-
         row = cls.get(name)
 
         if row is None:
-            row = cls(name=name, definition=ordered)
+            row = cls(name=name, definition=definition)
             model.Session.add(row)
         else:
-            row.definition = ordered
+            row.definition = definition
 
         ApidocsSchemaState.bump(name)
         model.Session.commit()
@@ -140,20 +136,9 @@ class ApidocsSchema(tk.BaseModel):
         ApidocsSchemaState.bump(self.name)
         model.Session.commit()
 
-    @property
-    def canonical_definition(self) -> dict[str, Any]:
-        """The definition with every object key in alphabetical order.
-
-        The order is restored on read: ``JSONB`` does not preserve the order
-        the keys were stored in. ``paths`` come first alphabetically, which
-        also orders the operations of every HTTP method section of the
-        documentation, since the UI lists them in the order of ``paths``.
-        """
-        return canonical_definition(self.definition)
-
     def as_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
-            "definition": self.canonical_definition,
+            "definition": self.definition,
             "updated": self.updated.isoformat(),
         }

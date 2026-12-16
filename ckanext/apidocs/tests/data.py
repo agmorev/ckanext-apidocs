@@ -19,8 +19,9 @@ MINIMAL_SPEC: dict[str, Any] = {
     },
 }
 
-#: A document with its keys in a deliberately unhelpful order: the order a
-#: sysadmin can paste, and the one ``JSONB`` gives back when it is read.
+#: A document with its keys in a deliberately unhelpful (non-alphabetical)
+#: order: the order a sysadmin can paste. Storing and serving the document
+#: must preserve this order instead of sorting it.
 UNSORTED_SPEC: dict[str, Any] = {
     "paths": {
         "/zulu": {
@@ -35,6 +36,6 @@ UNSORTED_SPEC: dict[str, Any] = {
     "info": {"version": "1.2.3", "title": "Custom API"},
 }
 
-#: The keys of :data:`UNSORTED_SPEC` in the canonical order.
-UNSORTED_SPEC_KEYS = ["info", "openapi", "paths"]
-UNSORTED_SPEC_PATHS = ["/alpha", "/zulu"]
+#: The keys of :data:`UNSORTED_SPEC` in the order they are written above.
+UNSORTED_SPEC_KEYS = ["paths", "openapi", "info"]
+UNSORTED_SPEC_PATHS = ["/zulu", "/alpha"]

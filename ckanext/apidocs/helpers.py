@@ -108,14 +108,13 @@ def get_openapi_spec(*, force: bool = False) -> dict[str, Any]:
     """Return the specification, using the configured cache when possible.
 
     The document stored by a sysadmin (see the ``apidocs_admin`` views) is
-    served instead of the generated one, with its object keys in alphabetical
-    order, see :func:`ckanext.apidocs.utils.ordering.canonical_definition`. The
-    cache is keyed on the settings that affect the generated document and on
-    the version of the stored one, so a save is picked up by every worker
-    process without waiting for the TTL to expire. The cache expires after
-    ``ckanext.apidocs.cache_ttl`` seconds; a TTL of zero disables caching
-    entirely. The returned document is a copy, so callers are free to modify
-    it.
+    served instead of the generated one, with its object keys in the order the
+    sysadmin wrote them. The cache is keyed on the settings that affect the
+    generated document and on the version of the stored one, so a save is
+    picked up by every worker process without waiting for the TTL to expire.
+    The cache expires after ``ckanext.apidocs.cache_ttl`` seconds; a TTL of
+    zero disables caching entirely. The returned document is a copy, so
+    callers are free to modify it.
     """
     global _cache
 
@@ -129,7 +128,7 @@ def get_openapi_spec(*, force: bool = False) -> dict[str, Any]:
 
     stored = get_stored_schema()
     spec = (
-        stored.canonical_definition
+        stored.definition
         if stored is not None
         else build_openapi_spec()
     )

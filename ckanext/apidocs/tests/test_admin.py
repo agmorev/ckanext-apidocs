@@ -135,7 +135,7 @@ class TestIndex:
         assert "served from the schema stored" in resp.body
         assert f'href="{RESET_URL}"' in resp.body
 
-    def test_the_stored_document_is_shown_in_alphabetical_order(self, app):
+    def test_the_stored_document_is_shown_in_the_written_order(self, app):
         ApidocsSchema.set_definition(dict(UNSORTED_SPEC))
 
         resp = app.get(INDEX_URL, headers=_sysadmin_headers())
@@ -143,8 +143,8 @@ class TestIndex:
         # the textarea value is HTML escaped, so unescape before comparing
         body = html.unescape(resp.body)
 
-        assert body.index('"info"') < body.index('"openapi"')
-        assert body.index('"/alpha"') < body.index('"/zulu"')
+        assert body.index('"paths"') < body.index('"openapi"')
+        assert body.index('"/zulu"') < body.index('"/alpha"')
 
 
 class TestSave:
@@ -258,7 +258,7 @@ class TestFormat:
         assert resp.body.startswith('{\n  "')
         assert json.loads(resp.body) == MINIMAL_SPEC
 
-    def test_the_document_is_returned_in_alphabetical_order(self, app):
+    def test_the_document_is_returned_in_the_written_order(self, app):
         resp = app.post(
             FORMAT_URL,
             headers=_sysadmin_headers(),
@@ -271,6 +271,27 @@ class TestFormat:
 
         assert list(payload) == UNSORTED_SPEC_KEYS
         assert list(payload["paths"]) == UNSORTED_SPEC_PATHS
+
+    def test_a_document_larger_than_the_default_limit_is_accepted(self, app):
+        # The generated document is larger than Flask's 500 KB default for a
+        # multipart form field, so the plugin raises MAX_FORM_MEMORY_SIZE.
+        # Formatting the posted document must not return a 413.
+        document = {
+            **MINIMAL_SPEC,
+            "info": {
+                **MINIMAL_SPEC["info"],
+                "description": "x" * 600_000,
+            },
+        }
+        resp = app.post(
+            FORMAT_URL,
+            headers=_sysadmin_headers(),
+            data={"definition": json.dumps(document)},
+            content_type="multipart/form-data",
+        )
+
+        assert resp.status_code == STATUS_OK
+        assert json.loads(resp.body)["info"]["description"] == "x" * 600_000
 
     def test_a_broken_document_is_reported(self, app):
         resp = app.post(

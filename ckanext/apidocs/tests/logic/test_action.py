@@ -80,7 +80,7 @@ class TestUpdate:
         with pytest.raises(tk.ValidationError):
             tk.get_action("apidocs_schema_update")(_sysadmin_context(), {})
 
-    def test_the_document_is_stored_in_alphabetical_order(self):
+    def test_the_document_is_stored_in_the_written_order(self):
         result = tk.get_action("apidocs_schema_update")(
             _sysadmin_context(), {"definition": dict(UNSORTED_SPEC)}
         )
@@ -114,7 +114,7 @@ class TestShow:
         assert result["definition"] == MINIMAL_SPEC
         assert result["name"] == "openapi"
 
-    def test_the_stored_document_is_returned_in_alphabetical_order(self):
+    def test_the_stored_document_is_returned_in_the_written_order(self):
         tk.get_action("apidocs_schema_update")(
             _sysadmin_context(), {"definition": dict(UNSORTED_SPEC)}
         )

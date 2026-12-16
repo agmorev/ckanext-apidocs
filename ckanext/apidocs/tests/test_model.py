@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from ckan import model
+
 from ckanext.apidocs.model import ApidocsSchema, ApidocsSchemaState
 from ckanext.apidocs.tests.data import (
     MINIMAL_SPEC,
@@ -84,28 +86,31 @@ def test_as_dict_serializes_the_updated_timestamp():
     assert isinstance(payload["updated"], str)
 
 
-# canonical order
+# key order
 
 
-def test_set_definition_stores_the_keys_alphabetically():
+def test_set_definition_preserves_the_key_order():
     row = ApidocsSchema.set_definition(dict(UNSORTED_SPEC))
 
     assert list(row.definition) == UNSORTED_SPEC_KEYS
     assert list(row.definition["paths"]) == UNSORTED_SPEC_PATHS
 
 
-def test_the_canonical_order_is_restored_when_the_row_is_read():
+def test_the_key_order_is_preserved_when_the_row_is_read():
     ApidocsSchema.set_definition(dict(UNSORTED_SPEC))
+
+    # drop the in-memory row so the definition is read back from the database
+    model.Session.expire_all()
 
     stored = ApidocsSchema.get()
 
     assert stored is not None
-    assert stored.canonical_definition == UNSORTED_SPEC
-    assert list(stored.canonical_definition) == UNSORTED_SPEC_KEYS
-    assert list(stored.canonical_definition["paths"]) == UNSORTED_SPEC_PATHS
+    assert stored.definition == UNSORTED_SPEC
+    assert list(stored.definition) == UNSORTED_SPEC_KEYS
+    assert list(stored.definition["paths"]) == UNSORTED_SPEC_PATHS
 
 
-def test_as_dict_returns_the_canonical_definition():
+def test_as_dict_preserves_the_key_order():
     ApidocsSchema.set_definition(dict(UNSORTED_SPEC))
 
     stored = ApidocsSchema.get()

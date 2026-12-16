@@ -332,7 +332,7 @@ def test_saving_a_document_invalidates_the_cache():
 
 @pytest.mark.ckan_config("ckan.plugins", "apidocs")
 @pytest.mark.usefixtures("with_plugins", "clean_db")
-def test_the_served_stored_document_is_in_alphabetical_order():
+def test_the_served_stored_document_keeps_the_written_order():
     ApidocsSchema.set_definition(dict(UNSORTED_SPEC))
 
     spec = helpers.get_openapi_spec()

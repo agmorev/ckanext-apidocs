@@ -17,12 +17,12 @@ from flask.wrappers import Response
 
 import ckan.plugins.toolkit as tk
 
+from ckan.types import Context
 from ckanext.apidocs import helpers
 from ckanext.apidocs.logic.validators import (
     InvalidDefinition,
     parse_definition,
 )
-from ckanext.apidocs.utils.ordering import canonical_definition
 
 
 ADMIN_BP = "apidocs_admin"
@@ -30,7 +30,7 @@ ADMIN_BP = "apidocs_admin"
 bp = Blueprint(ADMIN_BP, __name__, url_prefix="/ckan-admin/apidocs")
 
 
-def _action_context() -> dict[str, Any]:
+def _action_context() -> Context:
     return {"user": tk.current_user.name, "auth_user_obj": tk.current_user}
 
 
@@ -54,9 +54,7 @@ def index(
 
     if data is None:
         definition = (
-            stored.canonical_definition
-            if stored
-            else helpers.build_openapi_spec()
+            stored.definition if stored else helpers.build_openapi_spec()
         )
         data = {"definition": _dump(definition)}
 
@@ -111,9 +109,9 @@ def generated() -> Response:
 def format_definition() -> Any:
     """Parse a JSON or YAML document and return it as pretty printed JSON.
 
-    The document is returned with its object keys in alphabetical order, i.e.
-    in the form it is stored in, so an editor can normalize pasted YAML
-    before it is saved.
+    The document is returned with its object keys in the order they were
+    written, so an editor can normalize pasted YAML before it is saved
+    without the content being reordered.
     """
     try:
         definition = parse_definition(tk.request.form.get("definition", ""))
@@ -124,9 +122,7 @@ def format_definition() -> Any:
             mimetype="application/json",
         )
 
-    return Response(
-        _dump(canonical_definition(definition)), mimetype="application/json"
-    )
+    return Response(_dump(definition), mimetype="application/json")
 
 
 def _dump(document: dict[str, Any]) -> str:
@@ -134,9 +130,7 @@ def _dump(document: dict[str, Any]) -> str:
 
 
 bp.add_url_rule("/", endpoint="index", view_func=index)
-bp.add_url_rule("/save", endpoint="save", view_func=save, methods=["POST"])
-bp.add_url_rule("/reset", endpoint="reset", view_func=reset, methods=["POST"])
+bp.add_url_rule("/save", endpoint="save", view_func=save, methods=["GET", "POST"])
+bp.add_url_rule("/reset", endpoint="reset", view_func=reset, methods=["GET", "POST"])
 bp.add_url_rule("/generated", endpoint="generated", view_func=generated)
-bp.add_url_rule(
-    "/format", endpoint="format", view_func=format_definition, methods=["POST"]
-)
+bp.add_url_rule("/format", endpoint="format", view_func=format_definition, methods=["GET", "POST"])
