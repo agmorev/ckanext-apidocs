@@ -13,7 +13,7 @@ Example::
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ckan.plugins.interfaces import Interface
@@ -38,5 +38,27 @@ class IApidocs(Interface):
 
         Badges are rendered next to the action path in the Swagger UI and
         stored in the ``x-badges`` extension of the operation.
+        """
+        return None
+
+    def get_schema_components(
+        self,
+    ) -> Mapping[str, Mapping[str, Any]] | None:
+        """Return extra component schemas for the generated document.
+
+        The mapping is keyed by component name, for example
+        ``{"MyObject": {"type": "object", ...}}``, and is added to
+        ``components.schemas`` before the actions are documented.
+        """
+        return None
+
+    def get_action_parameter_schemas(
+        self,
+    ) -> Mapping[str, Mapping[str, Mapping[str, Any]]] | None:
+        """Return schemas overriding generated action parameters.
+
+        The mapping is keyed by action name and then by parameter name, for
+        example ``{"my_action": {"items": {"type": "array", ...}}}``.
+        The schema replaces the one inferred from the docstring.
         """
         return None

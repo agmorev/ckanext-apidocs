@@ -7,8 +7,8 @@ import hashlib
 import json
 import logging
 import time
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, cast
 
 from sqlalchemy.exc import DBAPIError, UnboundExecutionError
 
@@ -16,7 +16,7 @@ from ckan import model as ckan_model
 from ckan import plugins as p
 
 from ckanext.apidocs import config, interfaces, model
-from ckanext.apidocs.schemas import schema
+from ckanext.apidocs.schemas import inputs, schema
 from ckanext.apidocs.utils import actions, docstring
 
 try:
@@ -68,6 +68,9 @@ def build_openapi_spec(
         token_header=token_header,
     )
 
+    spec["components"]["schemas"].update(_interface_schema_components())
+    action_parameter_schemas = _collect_action_parameter_schemas()
+
     discovered = actions.collect_actions(
         include_extensions=include_extensions,
         exclude_extensions=exclude_extensions,
@@ -81,7 +84,12 @@ def build_openapi_spec(
             continue
 
         parsed = docstring.parse_docstring(info.func.__doc__)
-        operation = _build_operation(action_name, info, parsed)
+        operation = _build_operation(
+            action_name,
+            info,
+            parsed,
+            action_parameter_schemas.get(action_name),
+        )
 
         paths = spec["paths"].setdefault(f"/{action_name}", {})
         paths[info.method.lower()] = operation
@@ -203,17 +211,22 @@ def collect_badges(spec: dict[str, Any]) -> dict[str, dict[str, list[str]]]:
 
 
 def _build_operation(
-    action_name: str, info: actions.ActionInfo, parsed: docstring.ParsedDocstring
+    action_name: str,
+    info: actions.ActionInfo,
+    parsed: docstring.ParsedDocstring,
+    parameter_schemas: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     badges = info.badges()
     badges.extend(_interface_badges(action_name, info.origin))
 
     kwargs: dict[str, Any] = {}
     if info.method == "GET":
-        kwargs["parameters"] = schema.build_parameters(parsed.params_dict())
+        kwargs["parameters"] = schema.build_parameters(
+            parsed.params_dict(), parameter_schemas
+        )
     else:
         kwargs["request_body"] = schema.build_request_body(
-            parsed.params_dict()
+            parsed.params_dict(), parameter_schemas
         )
 
     external_docs = None
@@ -267,6 +280,80 @@ def _interface_badges(action_name: str, origin: str) -> list[str]:
             badges.extend(str(badge) for badge in extra)
 
     return badges
+
+
+def _interface_schema_components() -> dict[str, dict[str, Any]]:
+    """Collect component schemas provided by ``IApidocs`` plugins."""
+    components: dict[str, dict[str, Any]] = {}
+
+    for plugin in p.PluginImplementations(interfaces.IApidocs):
+        getter = getattr(plugin, "get_schema_components", None)
+        if not callable(getter):
+            continue
+
+        try:
+            extra = cast(
+                Mapping[str, Mapping[str, Any]] | None,
+                getter(),
+            )
+        except Exception:
+            log.exception(
+                "IApidocs.get_schema_components failed for plugin %s",
+                getattr(plugin, "name", type(plugin).__name__),
+            )
+            continue
+
+        if extra:
+            components.update(
+                {
+                    name: copy.deepcopy(dict(component))
+                    for name, component in extra.items()
+                }
+            )
+
+    return components
+
+
+def _collect_action_parameter_schemas(
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Parameter schemas of core actions merged with ``IApidocs`` overrides."""
+    schemas: dict[str, dict[str, dict[str, Any]]] = {
+        action_name: {
+            param: copy.deepcopy(param_schema)
+            for param, param_schema in params.items()
+        }
+        for action_name, params in inputs.CORE_ACTION_PARAMETER_SCHEMAS.items()
+    }
+
+    for plugin in p.PluginImplementations(interfaces.IApidocs):
+        getter = getattr(plugin, "get_action_parameter_schemas", None)
+        if not callable(getter):
+            continue
+
+        try:
+            extra = cast(
+                Mapping[str, Mapping[str, Mapping[str, Any]]] | None,
+                getter(),
+            )
+        except Exception:
+            log.exception(
+                "IApidocs.get_action_parameter_schemas failed for plugin %s",
+                getattr(plugin, "name", type(plugin).__name__),
+            )
+            continue
+
+        if not extra:
+            continue
+
+        for action_name, params in extra.items():
+            schemas.setdefault(action_name, {}).update(
+                {
+                    name: copy.deepcopy(dict(param_schema))
+                    for name, param_schema in params.items()
+                }
+            )
+
+    return schemas
 
 
 def _apply_spec_extensions(spec: dict[str, Any]) -> dict[str, Any]:

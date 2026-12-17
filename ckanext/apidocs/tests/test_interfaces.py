@@ -22,6 +22,32 @@ class SpecPlugin:
         return spec
 
 
+class ComponentsPlugin:
+    name = "components"
+
+    def get_schema_components(self):
+        return {
+            "CustomObject": {
+                "type": "object",
+                "properties": {"value": {"type": "string"}},
+            }
+        }
+
+
+class ParameterSchemasPlugin:
+    name = "parameters"
+
+    def get_action_parameter_schemas(self):
+        return {
+            "package_create": {
+                "resources": {
+                    "type": "array",
+                    "items": {"type": "string", "format": "custom"},
+                }
+            }
+        }
+
+
 class BrokenPlugin:
     name = "broken"
 
@@ -29,6 +55,12 @@ class BrokenPlugin:
         raise RuntimeError("boom")
 
     def modify_openapi_spec(self, spec):
+        raise RuntimeError("boom")
+
+    def get_schema_components(self):
+        raise RuntimeError("boom")
+
+    def get_action_parameter_schemas(self):
         raise RuntimeError("boom")
 
 
@@ -61,6 +93,32 @@ def test_plugins_can_add_action_badges(monkeypatch):
     assert "core" in badges
 
 
+def test_plugins_can_add_schema_components(monkeypatch):
+    _use_plugins(monkeypatch, ComponentsPlugin())
+
+    spec = helpers.build_openapi_spec()
+
+    assert spec["components"]["schemas"]["CustomObject"] == {
+        "type": "object",
+        "properties": {"value": {"type": "string"}},
+    }
+
+
+def test_plugins_can_override_action_parameter_schemas(monkeypatch):
+    _use_plugins(monkeypatch, ParameterSchemasPlugin())
+
+    spec = helpers.build_openapi_spec()
+    operation = spec["paths"]["/package_create"]["post"]
+    properties = operation["requestBody"]["content"][
+        "application/json"
+    ]["schema"]["properties"]
+
+    assert properties["resources"]["items"] == {
+        "type": "string",
+        "format": "custom",
+    }
+
+
 def test_broken_plugins_do_not_break_the_document(monkeypatch, log_capture):
     _use_plugins(monkeypatch, BrokenPlugin())
 
@@ -68,4 +126,7 @@ def test_broken_plugins_do_not_break_the_document(monkeypatch, log_capture):
         spec = helpers.build_openapi_spec()
 
     assert "/package_show" in spec["paths"]
-    assert any("IApidocs" in record.getMessage() for record in records)
+    messages = [record.getMessage() for record in records]
+    assert any("IApidocs" in message for message in messages)
+    assert any("get_schema_components" in message for message in messages)
+    assert any("get_action_parameter_schemas" in message for message in messages)

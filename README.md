@@ -185,8 +185,8 @@ registered actions instead.
 
 ## Extending the specification
 
-Other extensions can adjust the generated document or add badges to individual
-actions by implementing `IApidocs`:
+Other extensions can adjust the generated document, add badges to individual
+actions, or supply their own schemas by implementing `IApidocs`:
 
     import ckan.plugins as p
 
@@ -205,10 +205,43 @@ actions by implementing `IApidocs`:
                 return ["myplugin"]
             return None
 
+        def get_schema_components(self):
+            return {
+                "MyObject": {
+                    "type": "object",
+                    "properties": {"id": {"type": "string"}},
+                }
+            }
+
+        def get_action_parameter_schemas(self):
+            return {
+                "myplugin_thing_create": {
+                    "items": {
+                        "type": "array",
+                        "items": {"$ref": "#/components/schemas/MyObject"},
+                    }
+                }
+            }
+
 Badges are stored in the `x-badges` extension of each operation and rendered
 next to the action path in the Swagger UI. The origin badge (`core` or the name
 of the extension providing the action) and the `chained` badge are added
-automatically.
+automatically. `get_schema_components` adds component schemas to
+`components.schemas`; `get_action_parameter_schemas` overrides the schemas
+inferred for individual action parameters. Both hooks are optional and can be
+implemented without changing existing plugins.
+
+### Generated schemas
+
+The document includes response schemas for `Package`, `Resource`,
+`Organization`, `Group` and `User`, plus input schemas for the nested
+dictionaries documented by core actions: `Extra`, `TagInput`, `ResourceInput`,
+`GroupRef`, `PackageRef` and `Membership`. Known core actions use these input
+schemas (`package_create`, `group_create`, `organization_create`,
+`vocabulary_create`); for other actions whose docstring explicitly enumerates
+dictionary keys (for example "a list of dictionaries each with keys ..." or
+"should have keys ..."), the keys, simple types and required/optional flags
+are extracted from the description.
 
 
 ## Developer installation
