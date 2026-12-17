@@ -30,8 +30,8 @@ groups:
         example: 3.1.0
         description: |
           Version of the OpenAPI specification advertised by the generated
-          document. Supported values are `3.0.0` and `3.1.0`; any other value
-          falls back to `3.0.0`.
+          document. Supported values are `3.0.0` through `3.0.4` and `3.1.0`;
+          any other value falls back to `3.0.0`.
 
       - key: ckanext.apidocs.enable_api_methods
         type: list
@@ -72,12 +72,12 @@ groups:
           the version of the CKAN instance is advertised.
 
       - key: ckanext.apidocs.token_header
-        default: Authorization
+        placeholder: Authorization
         example: X-CKAN-API-Key
         editable: true
         description: |
           Name of the header used by the "Authorize" dialog of the Swagger UI
-          to send the API token. When the option is empty, the
+          to send the API token. When the option is empty or not set, the
           `apitoken_header_name` setting is used, falling back to
           `Authorization`.
 
@@ -186,7 +186,9 @@ groups:
         editable: true
         description: |
           Enable the "Try it out" feature, which sends requests to the Action
-          API directly from the documentation page.
+          API directly from the documentation page. When disabled, the
+          "Try it out" button is hidden and no requests can be sent from the
+          documentation page.
 
       - key: ckanext.apidocs.ui.deep_linking
         type: bool

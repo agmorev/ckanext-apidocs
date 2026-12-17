@@ -40,7 +40,6 @@ DECLARED_DEFAULTS = {
     "ckanext.apidocs.enable_api_methods": config.DEFAULT_METHODS,
     "ckanext.apidocs.title": "CKAN API",
     "ckanext.apidocs.spec_version": config.CKAN_VERSION,
-    "ckanext.apidocs.token_header": config.DEFAULT_TOKEN_HEADER,
     "ckanext.apidocs.cache_ttl": config.DEFAULT_CACHE_TTL,
     "ckanext.apidocs.require_login": False,
     "ckanext.apidocs.sysadmin_only": False,
@@ -95,6 +94,14 @@ def test_declared_defaults_match_the_config_module():
 
         assert declared is not None, option
         assert declared.default == expected, option
+
+
+def test_token_header_has_no_injected_default():
+    # A declared default would be written into the config by CKAN and hide
+    # the fallback to `apitoken_header_name` in `apidocs_token_header()`.
+    declaration = _declare_config_options()
+
+    assert declaration.get("ckanext.apidocs.token_header").default is None
 
 
 @pytest.mark.ckan_config("ckan.plugins", "apidocs")

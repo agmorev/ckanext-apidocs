@@ -225,11 +225,13 @@ def apidocs_ui_config() -> dict[str, Any]:
 
     doc_expansion = str(
         tk.config.get(APIDOCS_UI_DOC_EXPANSION) or DEFAULT_DOC_EXPANSION
-    ).lower()
+    ).strip().lower()
     if doc_expansion not in DOC_EXPANSION_VALUES:
         doc_expansion = DEFAULT_DOC_EXPANSION
 
-    return {
+    try_it_out = bool(tk.asbool(tk.config.get(APIDOCS_UI_TRY_IT_OUT, True)))
+
+    ui: dict[str, Any] = {
         "docExpansion": doc_expansion,
         "deepLinking": bool(
             tk.asbool(tk.config.get(APIDOCS_UI_DEEP_LINKING, True))
@@ -238,11 +240,18 @@ def apidocs_ui_config() -> dict[str, Any]:
         "persistAuthorization": bool(
             tk.asbool(tk.config.get(APIDOCS_UI_PERSIST_AUTHORIZATION, True))
         ),
-        "tryItOutEnabled": bool(
-            tk.asbool(tk.config.get(APIDOCS_UI_TRY_IT_OUT, True))
-        ),
+        "tryItOutEnabled": try_it_out,
         "validatorUrl": str(validator_url) or None,
     }
+
+    if not try_it_out:
+        # Swagger UI renders the "Try it out" button whenever an operation
+        # method is listed in `supportedSubmitMethods`; `tryItOutEnabled`
+        # alone only controls whether an operation starts in the try it out
+        # state, so it does not disable the feature.
+        ui["supportedSubmitMethods"] = []
+
+    return ui
 
 
 def _name_list(key: str) -> list[str]:

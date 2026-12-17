@@ -116,7 +116,7 @@ automatically added badges are only applied to the generated document.
 | Setting | Default | Description |
 | ------- | ------- | ----------- |
 | `ckanext.apidocs.base_path` | `/api/3/action` | Server URL prefix used for the documented action endpoints (`servers` in the OpenAPI document) |
-| `ckanext.apidocs.openapi_version` | `3.0.0` | OpenAPI version to advertise (`3.0.0` or `3.1.0`) |
+| `ckanext.apidocs.openapi_version` | `3.0.0` | OpenAPI version to advertise (`3.0.0`–`3.0.4` or `3.1.0`) |
 | `ckanext.apidocs.enable_api_methods` | `GET POST PUT PATCH DELETE` | Space separated list of HTTP methods to document |
 | `ckanext.apidocs.title` | `CKAN API` | Title of the documentation (`info.title`) |
 | `ckanext.apidocs.description` | built-in text | Long description shown at the top of the page (`info.description`), markdown is supported |
@@ -132,7 +132,7 @@ automatically added badges are only applied to the generated document.
 | `ckanext.apidocs.ui.persist_authorization` | `true` | Keep the API token in the browser between page loads |
 | `ckanext.apidocs.ui.doc_expansion` | `list` | `none`, `list` or `full` |
 | `ckanext.apidocs.ui.filter` | `true` | Show the search box |
-| `ckanext.apidocs.ui.try_it_out` | `true` | Enable "Try it out" requests |
+| `ckanext.apidocs.ui.try_it_out` | `true` | Enable "Try it out" requests. When disabled, the button is hidden |
 | `ckanext.apidocs.ui.deep_linking` | `true` | Update the URL fragment when an operation is opened |
 
 Example:

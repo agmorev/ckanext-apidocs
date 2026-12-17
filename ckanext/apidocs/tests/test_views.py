@@ -34,6 +34,15 @@ def test_index_renders_swagger_ui(app):
     assert 'data-module="apidocs-swagger"' in response.body
 
 
+def _page_config(body):
+    """The JSON configuration embedded in the documentation page."""
+    marker = '<script id="apidocs-config" type="application/json">'
+    start = body.index(marker) + len(marker)
+    end = body.index("</script>", start)
+
+    return json.loads(body[start:end])
+
+
 @pytest.mark.ckan_config("ckan.plugins", "apidocs")
 @pytest.mark.usefixtures("with_plugins")
 def test_index_embeds_the_page_configuration(app):
@@ -42,6 +51,27 @@ def test_index_embeds_the_page_configuration(app):
     assert '"specUrl": "/api/docs/ckanapi.json"' in response.body
     assert '"badges"' in response.body
     assert '"docExpansion"' in response.body
+
+
+@pytest.mark.ckan_config("ckan.plugins", "apidocs")
+@pytest.mark.ckan_config("ckanext.apidocs.ui.try_it_out", False)
+@pytest.mark.usefixtures("with_plugins")
+def test_index_disables_try_it_out(app):
+    page_config = _page_config(app.get(INDEX_URL).body)
+
+    assert page_config["ui"]["tryItOutEnabled"] is False
+    assert page_config["ui"]["supportedSubmitMethods"] == []
+
+
+@pytest.mark.ckan_config("ckan.plugins", "apidocs")
+@pytest.mark.ckan_config("ckanext.apidocs.ui.filter", False)
+@pytest.mark.ckan_config("ckanext.apidocs.ui.doc_expansion", "full")
+@pytest.mark.usefixtures("with_plugins")
+def test_index_embeds_the_ui_configuration(app):
+    page_config = _page_config(app.get(INDEX_URL).body)
+
+    assert page_config["ui"]["filter"] is False
+    assert page_config["ui"]["docExpansion"] == "full"
 
 
 @pytest.mark.ckan_config("ckan.plugins", "apidocs")

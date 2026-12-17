@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-17
+
+### Fixed
+
+- `ckanext.apidocs.ui.try_it_out` now really disables "Try it out": setting it
+  to `false` hides the button and prevents requests from being sent from the
+  documentation page. Previously only Swagger UI's `tryItOutEnabled` was
+  passed, which controls the initial state of an operation but still renders a
+  working "Try it out" button.
+- `ckanext.apidocs.token_header` now falls back to `apitoken_header_name`
+  (and then to `Authorization`) when it is empty or not set. The config
+  declaration previously supplied `Authorization` as a default, which hid the
+  `apitoken_header_name` fallback by always populating the option.
+- The configuration description of `ckanext.apidocs.openapi_version` now
+  lists all supported versions (`3.0.0` through `3.0.4` and `3.1.0`).
+
 ## [0.1.3] - 2026-12-17
 
 ### Added
