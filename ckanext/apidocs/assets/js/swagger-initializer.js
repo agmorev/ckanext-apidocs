@@ -107,12 +107,83 @@
     observer.observe(container, { childList: true, subtree: true });
   }
 
+  function contains(value, phrase) {
+    return String(value || "").toLowerCase().indexOf(phrase) !== -1;
+  }
+
+  /**
+   * Filter the documentation by tag/method or by action.
+   *
+   * Swagger UI matches the search text against the tag names only, and here
+   * the tags are the HTTP methods (`GET`, `POST`, ...), so the search box
+   * cannot find a single action. This plugin replaces `fn.opsFilter`: a tag
+   * is kept when its name matches, otherwise only the operations whose action
+   * name (`operationId`, falling back to the `/<action_name>` path) matches
+   * are kept. Both comparisons ignore the case.
+   */
+  function actionFilterPlugin() {
+    return {
+      fn: {
+        opsFilter: function (taggedOperations, phrase) {
+          var needle = String(phrase || "").trim().toLowerCase();
+
+          if (!needle) {
+            return taggedOperations;
+          }
+
+          return taggedOperations
+            .map(function (tag, tagName) {
+              if (contains(tagName, needle)) {
+                return tag;
+              }
+
+              var operations = tag.get("operations");
+
+              if (!operations || !operations.filter) {
+                return null;
+              }
+
+              var matched = operations.filter(function (operation) {
+                var action =
+                  operation.getIn(["operation", "operationId"]) ||
+                  operation.get("path");
+
+                return contains(action, needle);
+              });
+
+              return matched.size ? tag.set("operations", matched) : null;
+            })
+            .filter(function (tag) {
+              return tag !== null;
+            });
+        },
+      },
+    };
+  }
+
+  /**
+   * Swagger UI labels the search box "Filter by tag" and offers no option to
+   * change the label, so the placeholder of the input is updated to describe
+   * what the filter matches.
+   */
+  function updateFilterPlaceholder(container) {
+    var input = container.querySelector(".operation-filter-input");
+
+    if (input) {
+      input.setAttribute("placeholder", "Filter by method or action");
+    }
+  }
+
   function initialize(container) {
     var config = readConfig();
     var options = Object.assign(
       {
         presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
         layout: "StandaloneLayout",
+        plugins: [actionFilterPlugin],
+        onComplete: function () {
+          updateFilterPlaceholder(container);
+        },
       },
       config.ui || {},
       {
@@ -123,6 +194,7 @@
 
     window.apidocsSwaggerUI = SwaggerUIBundle(options);
     watchBadges(container, config.badges || {});
+    updateFilterPlaceholder(container);
   }
 
   window.apidocsInitializer = { initialize: initialize };

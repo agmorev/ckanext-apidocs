@@ -131,7 +131,7 @@ automatically added badges are only applied to the generated document.
 | `ckanext.apidocs.ui.validator_url` | *(empty)* | Swagger UI validator URL. Empty disables the external validator |
 | `ckanext.apidocs.ui.persist_authorization` | `true` | Keep the API token in the browser between page loads |
 | `ckanext.apidocs.ui.doc_expansion` | `list` | `none`, `list` or `full` |
-| `ckanext.apidocs.ui.filter` | `true` | Show the search box |
+| `ckanext.apidocs.ui.filter` | `true` | Show the search box, which filters by tag (HTTP method) and by action name |
 | `ckanext.apidocs.ui.try_it_out` | `true` | Enable "Try it out" requests. When disabled, the button is hidden |
 | `ckanext.apidocs.ui.deep_linking` | `true` | Update the URL fragment when an operation is opened |
 

@@ -1,6 +1,6 @@
 [project]
 name = "ckanext-apidocs"
-version = "0.1.4"
+version = "0.1.5"
 description = "Document CKAN's Action API with OpenAPI and Swagger UI"
 readme = "README.md"
 requires-python = ">=3.10"

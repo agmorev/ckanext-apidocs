@@ -178,7 +178,9 @@ groups:
         type: bool
         default: true
         editable: true
-        description: Show the search box in the documentation page.
+        description: |
+          Show the search box in the documentation page. The box filters the
+          operations by tag (HTTP method) and by action name.
 
       - key: ckanext.apidocs.ui.try_it_out
         type: bool
